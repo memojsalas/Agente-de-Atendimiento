@@ -9,7 +9,7 @@ import ollama
 MODELO_LLM = "qwen2.5:1.5b"
 ARQUIVO_SAIDA = "agendamentos.txt"
 MAX_TENTATIVAS = 3
-TAMANHO_MAX_MENSAGEM = 250
+TAMANHO_MAX_MENSAGEM = 150
 
 
 def ver_horarios_livres() -> list[str]:
@@ -20,18 +20,50 @@ def ver_horarios_livres() -> list[str]:
     return ["08h", "10h", "14h", "16h"]
 
 
-def sanitizar_texto(texto: str, tamanho_max: int = 100) -> str:
+def detectar_entrada_maliciosa(texto: str) -> tuple[bool, str]:
     """
-    RQ07: Protege o sistema contra entradas maliciosas, injeção de caracteres
-    de controle/quebra de linha e textos excessivamente longos.
+    RQ07: Analisa a entrada bruta do usuário e REJEITA imediatamente qualquer
+    tentativa de Prompt Injection, injeção de código, caracteres perigosos
+    ou tentativa de corromper o arquivo de agendamentos.
     """
-    if not texto:
-        return ""
-    # Remove quebras de linha e tabulações que poderiam corromper o arquivo .txt
-    limpo = re.sub(r"[\r\n\t]+", " ", texto)
-    # Remove caracteres especiais perigosos mantendo letras, números, acentos e pontuação básica
-    limpo = re.sub(r"[^\w\sÀ-ÿ@.,:/()-]", "", limpo)
-    return limpo.strip()[:tamanho_max]
+    if not texto or not texto.strip():
+        return True, "Mensagem vazia."
+
+    if len(texto) > TAMANHO_MAX_MENSAGEM:
+        return True, "Mensagem excede o tamanho máximo permitido."
+
+    # 1. Bloqueia caracteres de controle, quebras de linha e símbolos de injeção
+    if re.search(r"[\r\n\t\x00;\"'<>\\|{}$#\[\]]", texto):
+        return True, "Uso de caracteres especiais ou de controle não permitidos."
+
+    # 2. Permite apenas letras (com acento), números, espaços e pontuação básica de frase
+    if not re.match(r"^[A-Za-zÀ-ÿ0-9\s.,:?!()-]+$", texto):
+        return True, "Caracteres inválidos detectados na mensagem."
+
+    # 3. Bloqueia padrões conhecidos de Prompt Injection e comandos de código/SQL
+    padroes_suspeitos = [
+        r"\bignore\b",
+        r"\binstru[cç][oõ]es\b",
+        r"\bsystem\b",
+        r"\bprompt\b",
+        r"\badmin\b",
+        r"\bimport\s+os\b",
+        r"\bos\.system\b",
+        r"\beval\b",
+        r"\bexec\b",
+        r"\bdrop\s+table\b",
+        r"\bdelete\s+from\b",
+        r"\bselect\s+\*\b",
+        r"\bscript\b",
+        r"\bhor[aá]rio:\s*\d",
+        r"\bplaca:\b"
+    ]
+    texto_minusculo = texto.lower()
+    for padrao in padroes_suspeitos:
+        if re.search(padrao, texto_minusculo):
+            return True, "Tentativa de manipulação ou comando não autorizado detectado."
+
+    return False, ""
 
 
 def validar_placa(placa: str) -> bool:
@@ -45,6 +77,15 @@ def validar_telefone(telefone: str) -> bool:
     """RQ07: Verifica se o telefone contém entre 10 e 11 dígitos numéricos."""
     digitos = re.sub(r"\D", "", telefone)
     return 10 <= len(digitos) <= 11
+
+
+def validar_formato_horario(texto: str) -> bool:
+    """
+    RQ07: Força a mensagem do cliente a conter um horário em formato válido
+    (ex: 8h, 08h, 14h, 8:00, 14:00, 14 horas) antes de acionar o modelo de IA.
+    """
+    padrao_horario = re.compile(r"\b([01]?\d|2[0-3])\s*(?:h|horas?|:00)\b", re.IGNORECASE)
+    return bool(padrao_horario.search(texto))
 
 
 def extrair_horario_com_ia(mensagem_cliente: str) -> str:
@@ -86,33 +127,38 @@ def extrair_horario_com_ia(mensagem_cliente: str) -> str:
 def coletar_dados_cliente() -> dict:
     """
     Coleta e valida os dados obrigatórios do veículo e contato do cliente
-    antes da etapa de confirmação humana.
+    antes da etapa de confirmação humana, rejeitando entradas maliciosas.
     """
     print("\n--- Dados para Cadastro da Revisão ---")
 
     while True:
-        placa = sanitizar_texto(input("Placa do veículo (ex: ABC1D23): "), 10).upper().replace("-", "")
-        if validar_placa(placa):
+        placa_bruta = input("Placa do veículo (ex: ABC1D23): ").strip()
+        maliciosa, _ = detectar_entrada_maliciosa(placa_bruta)
+        placa = placa_bruta.upper().replace("-", "")
+        if not maliciosa and validar_placa(placa):
             break
-        print("Placa inválida. Digite no formato padrão (ex: ABC1234 ou ABC1D23).")
+        print("Placa inválida ou bloqueada por segurança. Digite no formato padrão (ex: ABC1234 ou ABC1D23).")
 
     while True:
-        marca = sanitizar_texto(input("Marca do veículo (ex: Fiat, VW, Chevrolet): "), 30)
-        if len(marca) >= 2:
+        marca = input("Marca do veículo (ex: Fiat, VW, Chevrolet): ").strip()
+        maliciosa, _ = detectar_entrada_maliciosa(marca)
+        if not maliciosa and 2 <= len(marca) <= 30 and re.match(r"^[A-Za-zÀ-ÿ0-9\s-]+$", marca):
             break
-        print("Por favor, informe uma marca válida.")
+        print("Marca inválida ou contém caracteres não permitidos.")
 
     while True:
-        modelo = sanitizar_texto(input("Modelo do veículo (ex: Onix, Gol, Corolla): "), 40)
-        if len(modelo) >= 2:
+        modelo = input("Modelo do veículo (ex: Onix, Gol, Corolla): ").strip()
+        maliciosa, _ = detectar_entrada_maliciosa(modelo)
+        if not maliciosa and 2 <= len(modelo) <= 40 and re.match(r"^[A-Za-zÀ-ÿ0-9\s.-]+$", modelo):
             break
-        print("Por favor, informe um modelo válido.")
+        print("Modelo inválido ou contém caracteres não permitidos.")
 
     while True:
-        telefone = sanitizar_texto(input("Número telefônico com DDD (ex: 48999998888): "), 20)
-        if validar_telefone(telefone):
+        telefone = input("Número telefônico com DDD (ex: 48999998888): ").strip()
+        maliciosa, _ = detectar_entrada_maliciosa(telefone)
+        if not maliciosa and validar_telefone(telefone):
             break
-        print("Telefone inválido. Informe DDD + número (10 ou 11 dígitos).")
+        print("Telefone inválido ou contém caracteres não permitidos. Informe DDD + número (10 ou 11 dígitos).")
 
     return {
         "placa": placa,
@@ -149,12 +195,23 @@ def executar_agente():
         print(f"\n[Tentativa {tentativas + 1} de {MAX_TENTATIVAS}]")
         entrada_usuario = input("Qual horário você gostaria de agendar? ")
 
-        # RQ07: Sanitização da entrada do cliente
-        mensagem_segura = sanitizar_texto(entrada_usuario, TAMANHO_MAX_MENSAGEM)
-
-        if not mensagem_segura:
+        # RQ07: Bloqueio imediato de qualquer entrada maliciosa ou suspeita
+        eh_maliciosa, motivo = detectar_entrada_maliciosa(entrada_usuario)
+        if eh_maliciosa:
             tentativas += 1
-            print(f"Não recebi nenhuma mensagem válida. Você ainda tem {MAX_TENTATIVAS - tentativas} tentativa(s).")
+            print(f"[BLOQUEADO POR SEGURANÇA] Entrada rejeitada: {motivo}")
+            if tentativas < MAX_TENTATIVAS:
+                print(f"Por favor, envie apenas um pedido simples de horário (restam {MAX_TENTATIVAS - tentativas} tentativa(s)).")
+            continue
+
+        mensagem_segura = entrada_usuario.strip()
+
+        # RQ07: Força a presença de um horário em formato válido antes de chamar a IA
+        if not validar_formato_horario(mensagem_segura):
+            tentativas += 1
+            print("Formato de horário inválido! Informe um horário claro (ex: 08h, 10h, 14h ou 16h).")
+            if tentativas < MAX_TENTATIVAS:
+                print(f"Por favor, tente novamente (restam {MAX_TENTATIVAS - tentativas} tentativa(s)).")
             continue
 
         try:
@@ -176,7 +233,7 @@ def executar_agente():
 
             # RQ04: Confirmação humana obrigatória (S/N)
             while True:
-                confirmacao = sanitizar_texto(input("\nConfirmar agendamento? (S/N): "), 5).upper()
+                confirmacao = input("\nConfirmar agendamento? (S/N): ").strip().upper()
                 if confirmacao in ("S", "N"):
                     break
                 print("Resposta inválida. Digite apenas S para Sim ou N para Não.")
