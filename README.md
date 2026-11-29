@@ -45,9 +45,9 @@ Protótipo de agente de Inteligência Artificial executado via terminal, desenvo
 
 ---
 
-## Etapa 7 – Desenho do Fluxo e os 3 Limites do Sistema
+## – Desenho do Fluxo e os 3 Limites do Sistema
 
-### 1. Fluxograma Visual Interativo (Renderizado no GitHub)
+### 1. Fluxograma Visual 
 
 ```mermaid
 flowchart TD
@@ -81,65 +81,6 @@ flowchart TD
     style J fill:#450a0a,stroke:#ef4444,stroke-width:2px,color:#fff
 ```
 
-### 2. Diagrama Estrutural em Texto (Para leitura direta no Terminal / VS Code)
-
-```text
-╔════════════════════════════════════════════════════════════════════════════╗
-║               FLUXO DE EXECUÇÃO — AGENTE OFICINA AUTO FÁCIL                ║
-╚════════════════════════════════════════════════════════════════════════════╝
-                                      │
-                                      ▼
-                     ┌─────────────────────────────────┐
-                     │     1. ENTRADA DO CLIENTE       │◄───────────────┐
-                     │   Recebe pedido no terminal     │                │
-                     └────────────────┬────────────────┘                │
-                                      │                                 │
-                                      ▼                                 │
-                     ┌─────────────────────────────────┐                │
-                     │   2. CAMADA DE SEGURANÇA (RQ07) │                │
-                     │ Sanitiza texto e bloqueia abuso │                │
-                     └────────────────┬────────────────┘                │
-                                      │                                 │
-                                      ▼                                 │
-                     ┌─────────────────────────────────┐                │
-                     │   3. INTELIGÊNCIA ARTIFICIAL    │                │
-                     │  Ollama (qwen2.5:1.5b) extrai   │                │
-                     │     apenas o horário (XXh)      │                │
-                     └────────────────┬────────────────┘                │
-                                      │                                 │
-                                      ▼                                 │
-                     ┌─────────────────────────────────┐                │
-                     │  4. FERRAMENTA DE AGENDA (RQ02) │                │
-                     │     ver_horarios_livres()       │                │
-                     │   ["08h", "10h", "14h", "16h"]  │                │
-                     └────────────────┬────────────────┘                │
-                                      │                                 │
-                        ┌─────────────┴─────────────┐                   │
-                        │                           │                   │
-                 [INDISPONÍVEL]               [DISPONÍVEL]              │
-                        │                           │                   │
-                        ▼                           ▼                   │
-        ┌───────────────────────────────┐  ┌─────────────────────────┐  │
-        │   5A. CONTROLE DE TENTATIVAS  │  │  5B. CADASTRO E VALIDA  │  │
-        │     Tentativas < 3? (RQ05)    │  │ Placa, Marca, Modelo,   │  │
-        └───────┬───────────────┬───────┘  │      e Telefone         │  │
-                │               │          └────────────┬────────────┘  │
-              [SIM]           [NÃO]                     │               │
-                │               │                       ▼               │
-                │               ▼          ┌─────────────────────────┐  │
-                │  ┌─────────────────────┐ │  6. CONFIRMAÇÃO HUMANA  │  │
-                │  │ Encerra atendimento │ │ Confirmar? (S/N) (RQ04) │  │
-                │  │ com msg educada     │ └───────┬─────────┬───────┘  │
-                │  └─────────────────────┘         │         │          │
-                │                                [NÃO]     [SIM]        │
-                │                                  │         │          │
-                │                                  ▼         ▼          │
-                │                       ┌──────────────┐ ┌────────────┐ │
-                │                       │ Descarta     │ │ Grava em   │ │
-                │                       │ sem salvar   │ │ .txt       │ │
-                │                       └──────────────┘ └────────────┘ │
-                └───────────────────────────────────────────────────────┘
-```
 
 ### Os 3 Limites Principais do Protótipo
 
@@ -149,7 +90,7 @@ flowchart TD
 
 ---
 
-## Etapa 8 – O que o Agente NÃO Faz e Melhorias Futuras
+## – O que o Agente NÃO Faz e Melhorias Futuras
 
 ### O que o agente NÃO faz atualmente:
 * **Não gerencia datas ou calendário real:** Trabalha apenas com uma lista fixa de 4 horários sem distinção de dia, mês ou dia da semana.
