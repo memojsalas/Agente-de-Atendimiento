@@ -45,7 +45,7 @@ Protótipo de agente de Inteligência Artificial executado via terminal, desenvo
 
 ---
 
-## – Desenho do Fluxo e os 3 Limites do Sistema
+## – Desenho do Fluxo.
 
 ### 1. Fluxograma Visual 
 
@@ -82,7 +82,7 @@ flowchart TD
 ```
 
 
-### Os 3 Limites Principais do Protótipo
+### - Limites Principais do Protótipo
 
 1. **Limite de Tentativas de Interação (Máximo de 3 tentativas):** Para evitar loops infinitos de erro ou consumo desnecessário de processamento local, o cliente tem no máximo 3 chances para informar um horário válido e disponível antes de o programa encerrar com uma mensagem educada.
 2. **Limite de Agenda Estática (Sem baixa automática de horários):** A função `ver_horarios_livres()` devolve sempre uma lista fixa em memória (`08h`, `10h`, `14h`, `16h`). O sistema não consulta o arquivo `agendamentos.txt` para remover um horário já reservado.
