@@ -4,6 +4,22 @@ Protótipo de agente de Inteligência Artificial executado via terminal, desenvo
 
 ---
 
+## Estrutura do Projeto
+
+```text
+Agente-de-Atendimento/
+├── .venv/                     # Ambiente virtual Python (ignorado pelo Git)
+├── .gitignore                 # Arquivos e pastas ignorados no controle de versão
+├── requirements.txt           # Dependências do projeto (ollama)
+├── teste_ia.py                # Teste inicial de conexão com o modelo qwen2.5:1.5b
+├── ferramenta.py              # Implementação da ferramenta simulada ver_horarios_livres()
+├── etapa4_ia_ferramenta.py    # Integração do LLM com a validação de horários livres
+├── etapa5_confirmacao.py      # Coleta de dados do veículo e confirmação humana (S/N)
+├── agente_auto_facil.py       # Versão final completa (3 tentativas, validações e segurança)
+├── agendamentos.txt           # Arquivo local gerado automaticamente com os agendamentos confirmados
+└── README.md                  # Documentação, fluxograma, limites e melhorias futuras
+---
+
 ## Tecnologias Utilizadas
 * **Python 3.10+**
 * **Ollama** (execução local de LLM gratuito e livre)
